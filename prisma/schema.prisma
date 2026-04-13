@@ -1,0 +1,61 @@
+// =============================================================================
+// Prisma Schema - ไฟล์กำหนดโครงสร้างฐานข้อมูล
+// =============================================================================
+//
+// ทำไมต้องใช้ Prisma?
+// 1. Type-safe: Prisma สร้าง TypeScript types ให้อัตโนมัติ ทำให้เขียนโค้ดผิดยาก
+// 2. Migration: จัดการเวอร์ชันของฐานข้อมูลได้ง่าย (เหมือน Git สำหรับ DB)
+// 3. Auto-complete: IDE แนะนำ field/method ให้ ลดการเขียนผิด
+// 4. Database agnostic: เปลี่ยน DB (MySQL, PostgreSQL, SQLite) ได้ง่าย
+//
+// วิธีใช้งาน:
+// - แก้ schema นี้ → รัน `npx prisma migrate dev` → Prisma สร้างตารางให้
+// - รัน `npx prisma generate` → สร้าง TypeScript client ใหม่
+// =============================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+// datasource กำหนดว่าจะเชื่อมต่อ DB อะไร
+// - provider: ชนิด DB (postgresql, mysql, sqlite)
+// - url: อ่านจาก .env file (ห้าม hardcode เด็ดขาด เพื่อความปลอดภัย)
+//
+// สำหรับ Supabase: ไปที่ Project Settings > Database > Connection String
+// แล้วคัดลอก URI มาใส่ใน .env
+datasource db {
+  provider = "postgresql"
+}
+
+// =============================================================================
+// Model: Post (ตัวอย่าง CRUD - บทความ/โพสต์)
+// =============================================================================
+//
+// แต่ละ field ประกอบด้วย: ชื่อ, ชนิดข้อมูล, และ attribute (ตัวกำหนดพิเศษ)
+//
+// Attribute ที่สำคัญ:
+// @id          → Primary Key (คีย์หลัก ใช้ระบุแถวที่ไม่ซ้ำกัน)
+// @default()   → ค่าเริ่มต้น (เช่น uuid() สร้าง ID อัตโนมัติ)
+// @unique      → ห้ามซ้ำ
+// @updatedAt   → อัปเดตเวลาอัตโนมัติเมื่อแก้ไขข้อมูล
+// ?            → nullable (อนุญาตให้เป็น null ได้)
+//
+// ทำไมใช้ uuid() แทน autoincrement()?
+// - ปลอดภัยกว่า: ไม่สามารถเดา ID ของข้อมูลอื่นได้
+// - เหมาะกับ distributed system: ไม่ชนกันแม้สร้างจากหลาย server
+// - เป็นมาตรฐาน production ที่นิยมใช้
+// =============================================================================
+model Post {
+  id        String   @id @default(uuid())
+  title     String
+  content   String?
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Index ช่วยให้ค้นหาเร็วขึ้น (เหมือนสารบัญหนังสือ)
+  // ใน production ควรใส่ index กับ field ที่ใช้ค้นหาบ่อย
+  @@index([published])
+  @@index([createdAt])
+}
